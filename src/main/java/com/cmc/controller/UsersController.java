@@ -36,6 +36,11 @@ public class UsersController {
         return usersService.loginByUsername(user);
     }
 
+    @PostMapping("/loginOrRegisterBySms")
+    public R loginOrRegisterBySms(@RequestParam("phoneNumber") String phoneNumber){
+        return usersService.loginOrRegisterBySms(phoneNumber);
+    }
+
     @PostMapping("/register")
     public R register(@RequestBody Users users){
         return usersService.register(users);

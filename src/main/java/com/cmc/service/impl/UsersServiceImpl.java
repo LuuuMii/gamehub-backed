@@ -27,9 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ObjectUtils;
 
 import javax.servlet.http.HttpServletRequest;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -46,6 +44,8 @@ public class UsersServiceImpl extends ServiceImpl<UsersMapper, Users> implements
 
     @Value("${token.prefix}")
     private String tokenPrefix;
+    @Value("${myBlog.column.defaultAvatarImg}")
+    private String defaultAvatarImg;
 
     @Autowired
     private RedisUtil redisUtil;
@@ -103,6 +103,56 @@ public class UsersServiceImpl extends ServiceImpl<UsersMapper, Users> implements
 
         return R.ok("登录成功", new LoginVO(token,userInfo.getId()));
     }
+
+    /**
+     * 根据电话号码进行登录操作(有电话号码则登录，没有电话号码则进行注册后登录)
+     * @param phoneNumber 电话号码
+     * @return R(返回Token uid)
+     */
+    @Override
+    public R loginOrRegisterBySms(String phoneNumber) {
+        // 判断数据库中是否有当前手机号
+        QueryWrapper<Users> phoneNumberQueryWrapper = new QueryWrapper<>();
+        phoneNumberQueryWrapper.eq("phone",phoneNumber);
+        Users user = usersMapper.selectOne(phoneNumberQueryWrapper);
+        if(user == null){
+            // 注册操作
+            Users newUser = new Users();
+            newUser.setUsername(UUID.randomUUID().toString());
+            newUser.setPassword("");
+            newUser.setEmail(null);
+            newUser.setPhone(phoneNumber);
+            Random random = new Random();
+            newUser.setNickname("用户" + (10000+ random.nextInt(90000)));
+            newUser.setAvatar(defaultAvatarImg);
+            newUser.setFansCount(0);
+            newUser.setStatus("0");
+            int i = usersMapper.insert(newUser);
+            if (i <= 0) {
+                throw new RuntimeException("用户注册失败!");
+            }
+            // 获取id
+            boolean success = registerOperation(newUser);
+            if (!success){
+                throw new RuntimeException("用户初始化失败!");
+            }
+            user = newUser;
+        }
+        // 登录操作
+        StpUtil.login(user.getId());
+
+        String token = StpUtil.getTokenValue();
+
+        // 存储用户值到redis中
+        UserDTO userDTO = new UserDTO();
+        BeanUtil.copyProperties(user,userDTO);
+        Map<String, Object> userMap = BeanUtil.beanToMap(userDTO);
+        String userInfoKey = "login:token:" + token;
+        redisUtil.setHash(userInfoKey,userMap);
+        redisUtil.expire(userInfoKey,30,TimeUnit.MINUTES);
+
+        return R.ok("登陆成功",new LoginVO(token,user.getId()));
+    }
 //    @Override
 //    public R loginByUsername(Users user) {
 //        QueryWrapper<Users> usersQueryWrapper = new QueryWrapper<>();
@@ -130,6 +180,7 @@ public class UsersServiceImpl extends ServiceImpl<UsersMapper, Users> implements
     public R register(Users users) {
         users.setPassword(PasswordUtil.hashPassword(users.getPassword()));
         int i = 0;
+        users.setPhone(null);
         i = usersMapper.insert(users);
         // 给新用户添加一个默认收藏夹
         UserCollectionFolder userCollectionFolder = new UserCollectionFolder();
@@ -145,6 +196,27 @@ public class UsersServiceImpl extends ServiceImpl<UsersMapper, Users> implements
             return R.ok("添加成功");
         }
         return R.error("注册失败");
+    }
+
+    /**
+     * 用户注册后 获取UID后的一些默认操作(如 添加默认收藏夹)
+     * @param users 用户
+     * @return
+     */
+    private boolean registerOperation(Users users){
+        // 给新用户添加一个默认收藏夹
+        UserCollectionFolder userCollectionFolder = new UserCollectionFolder();
+        userCollectionFolder.setUserId(users.getId());
+        userCollectionFolder.setName("默认收藏夹");
+        userCollectionFolder.setDescription(users.getUsername() + "的默认收藏夹");
+        userCollectionFolder.setTargetCount(0);
+        userCollectionFolder.setIsDefault("1");
+        userCollectionFolder.setVisibility("0");
+        int i = userCollectionFolderMapper.insert(userCollectionFolder);
+        if (i > 0) {
+            return true;
+        }
+        return false;
     }
 
     @Override

@@ -19,6 +19,8 @@ public interface UsersService extends IService<Users> {
 
     R loginByUsername(Users user);
 
+    R loginOrRegisterBySms(String phoneNumber);
+
     R register(Users users);
 
     R getUserInfoById(Long id);
@@ -32,4 +34,6 @@ public interface UsersService extends IService<Users> {
     R logout(HttpServletRequest request);
 
     R isLogin(Long userId);
+
+
 }

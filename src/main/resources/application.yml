@@ -89,3 +89,4 @@ rocketmq:
 myBlog:
   column:
     defaultCoverImg: https://cmc-blog.oss-cn-hangzhou.aliyuncs.com/articleImg/25dd157c-c944-47b8-b2db-ac58e04d95f8_xiaohemiao.jpg
+    defaultAvatarImg: https://cmc-blog.oss-cn-hangzhou.aliyuncs.com/avatar/88449b7b-6c06-4284-a04d-31dbaf5afe4e_xiaohemiao.jpg
