@@ -105,6 +105,17 @@ public class ArticleController {
         }
     }
 
+    /**
+     * 根据id 获取 当夜浏览文章页中所有可以获取到的公开数据
+     * @param id 文章ID
+     * @return DTO
+     */
+    @PostMapping("/getArticleDetails/{id}")
+    public R getArticleDetails(@PathVariable("id") Long id){
+        return articleService.getArticleDetails(id);
+    }
+
+
     @GetMapping("/testRocketMQ/{msg}")
     public R testRocketMQ(@PathVariable String msg){
         return articleService.testRocketMQ(msg);

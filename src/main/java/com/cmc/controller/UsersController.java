@@ -3,6 +3,7 @@ package com.cmc.controller;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.stp.StpUtil;
 import com.cmc.common.R;
 import com.cmc.entity.Users;
 import com.cmc.service.UsersService;
@@ -78,7 +79,7 @@ public class UsersController {
 
     @GetMapping("/testTa")
     public String testTa(){
-        return "CHAXUN";
+        return StpUtil.getTokenName();
     }
 
 }

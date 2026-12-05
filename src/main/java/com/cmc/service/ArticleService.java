@@ -41,4 +41,6 @@ public interface ArticleService extends IService<Article> {
     R getArticleFromEs(ArticleFromEsQueryDto queryDto);
 
     R getArticleFromMysql(ArticleFromEsQueryDto queryDto);
+
+    R getArticleDetails(Long articleId);
 }

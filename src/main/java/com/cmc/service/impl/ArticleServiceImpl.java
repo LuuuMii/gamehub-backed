@@ -1,5 +1,6 @@
 package com.cmc.service.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -9,8 +10,12 @@ import com.cmc.common.R;
 import com.cmc.constans.article.article.ArticleStatusConstant;
 import com.cmc.constans.users.column.UserColumnStatusConstant;
 import com.cmc.constans.users.column.UserColumnTypeConstant;
+import com.cmc.dto.article.ArticleDetailDTO;
 import com.cmc.dto.query.ArticleFromEsQueryDto;
 import com.cmc.dto.query.ArticleQueryDto;
+import com.cmc.dto.user.ArticleUserStatusDTO;
+import com.cmc.dto.user.AuthorDataDTO;
+import com.cmc.dto.user.UserPublicDTO;
 import com.cmc.entity.*;
 import com.cmc.mapper.*;
 import com.cmc.service.ArticleService;
@@ -37,6 +42,7 @@ import org.elasticsearch.search.builder.SearchSourceBuilder;
 import org.elasticsearch.search.fetch.subphase.highlight.HighlightBuilder;
 import org.elasticsearch.search.fetch.subphase.highlight.HighlightField;
 import org.elasticsearch.search.sort.SortOrder;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
@@ -525,6 +531,47 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
 
         return R.ok(pageResult);
 
+    }
+
+    @Override
+    public R getArticleDetails(Long articleId) {
+
+        ArticleDetailDTO dto = new ArticleDetailDTO();
+
+        // 1.根据id获取文章的基本信息
+        Article article = articleMapper.selectById(articleId);
+        if (article == null){
+            throw new RuntimeException("查询不到当前文章!");
+        }
+        // 2.获取作者公开的信息
+        Users author = usersMapper.selectById(article.getCreateBy());
+        if (author == null){
+            throw new RuntimeException("当前用户不合法!");
+        }
+        // 复制属性给DTO
+        UserPublicDTO authorDTO = new UserPublicDTO();
+        BeanUtils.copyProperties(author,authorDTO);
+
+        // 3.获取作者统计数据
+        AuthorDataDTO authorData = articleMapper.getAuthorData(author.getId());
+
+        ArticleUserStatusDTO articleUserStatus = new ArticleUserStatusDTO();
+
+        // 4.获取当前用户的交互状态(如是否点赞收藏等)
+        if (StpUtil.isLogin()){
+            Long userId = StpUtil.getLoginIdAsLong();
+            articleUserStatus = articleMapper.getArticleUserStatus(userId, article.getId(), author.getId());
+
+            if (articleUserStatus == null) {
+                articleUserStatus = new ArticleUserStatusDTO();
+            }
+        }
+        dto.setArticle(article);
+        dto.setAuthor(authorDTO);
+        dto.setAuthorData(authorData);
+        dto.setUserStatus(articleUserStatus);
+
+        return R.ok(dto);
     }
 
 

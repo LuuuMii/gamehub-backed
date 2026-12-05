@@ -63,4 +63,60 @@
         </if>
     </select>
 
+    <select id="getAuthorData" resultType="com.cmc.dto.user.AuthorDataDTO">
+        SELECT
+            COUNT(*) AS articleCount,
+            COALESCE(SUM(like_count), 0) AS totalLikeCount,
+            COALESCE(SUM(collect_count), 0) AS totalCollectCount,
+            COALESCE(SUM(view_count), 0) AS totalViewCount
+        FROM article
+        WHERE create_by = #{userId}
+          AND status = '0';
+    </select>
+
+    <select id="getArticleUserStatus"
+            resultType="com.cmc.dto.user.ArticleUserStatusDTO">
+
+        SELECT
+            EXISTS(
+                SELECT 1 FROM user_like_record
+                WHERE user_id = #{userId}
+                  AND target_id = #{articleId}
+                  AND target_type = '0'
+                  AND `status` = '0'
+                  AND is_deleted = '0'
+            ) AS isLikeArticle,
+
+            EXISTS(
+                SELECT 1 FROM user_unlike_record
+                WHERE user_id = #{userId}
+                  AND target_id = #{articleId}
+                  AND target_type = '0'
+                  AND `status` = '0'
+                  AND is_deleted = '0'
+            ) AS isUnlikeArticle,
+
+            EXISTS(
+                SELECT 1 FROM user_collection_record
+                WHERE user_id = #{userId}
+                  AND target_id = #{articleId}
+                  AND target_type = '0'
+                  AND `status` = '0'
+                  AND is_deleted = '0'
+            ) AS isCollectArticle,
+
+            EXISTS(
+                SELECT 1 FROM user_follow_record
+                WHERE follower_id = #{userId}
+                  AND followee_id = #{authorId}
+            ) AS isFollowAuthor,
+
+            EXISTS(
+                SELECT 1 FROM article
+                WHERE create_by = #{authorId}
+                  AND id = #{articleId}
+            ) AS isAuthor
+
+    </select>
+
 </mapper>

@@ -60,7 +60,7 @@ public class UserColumn implements Serializable {
         return UserColumnStatusConstant.getDesc(this.status);
     }
 
-    private String createBy;
+    private Long createBy;
 
     @TableField(exist = false)
     private Integer totalArticleCount;

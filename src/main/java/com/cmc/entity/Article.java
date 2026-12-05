@@ -61,7 +61,7 @@ public class Article implements Serializable {
         return ArticleVisibleRangeConstant.getDesc(this.visibleRange);
     }
 
-    private String createBy;
+    private Long createBy;
 
     @TableField(fill = FieldFill.DEFAULT)
     private String status;
