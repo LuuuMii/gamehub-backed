@@ -99,7 +99,7 @@ public class UsersServiceImpl extends ServiceImpl<UsersMapper, Users> implements
         Map<String, Object> userMap = BeanUtil.beanToMap(userDTO);
         String userInfoKey = "login:token:" + token;
         redisUtil.setHash(userInfoKey,userMap);
-        redisUtil.expire(userInfoKey,30,TimeUnit.MINUTES);
+        redisUtil.expire(userInfoKey,30,TimeUnit.DAYS);
 
         return R.ok("登录成功", new LoginVO(token,userInfo.getId()));
     }
@@ -149,7 +149,7 @@ public class UsersServiceImpl extends ServiceImpl<UsersMapper, Users> implements
         Map<String, Object> userMap = BeanUtil.beanToMap(userDTO);
         String userInfoKey = "login:token:" + token;
         redisUtil.setHash(userInfoKey,userMap);
-        redisUtil.expire(userInfoKey,30,TimeUnit.MINUTES);
+        redisUtil.expire(userInfoKey,30,TimeUnit.DAYS);
 
         return R.ok("登陆成功",new LoginVO(token,user.getId()));
     }

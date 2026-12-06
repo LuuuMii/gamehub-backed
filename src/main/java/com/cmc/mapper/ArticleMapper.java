@@ -34,4 +34,9 @@ public interface ArticleMapper extends BaseMapper<Article> {
             @Param("authorId") Long authorId
     );
 
+    Article selectByIdForUpdate(@Param("articleId") Long articleId);
+
+    int updateLikeCount(@Param("articleId") Long articleId, @Param("delta") Integer delta);
+
+    int updateUnlikeCount(@Param("articleId") Long articleId, @Param("delta") Integer delta);
 }

@@ -10,6 +10,8 @@ public class ArticleUserStatusDTO {
 
     private Boolean isUnlikeArticle = false;
 
+    private Integer voteType;
+
     private Boolean isCollectArticle = false;
 
     // 作者交互

@@ -79,21 +79,17 @@
 
         SELECT
             EXISTS(
-                SELECT 1 FROM user_like_record
+                SELECT 1 FROM user_article_vote
                 WHERE user_id = #{userId}
-                  AND target_id = #{articleId}
-                  AND target_type = '0'
-                  AND `status` = '0'
-                  AND is_deleted = '0'
+                  AND article_id = #{articleId}
+                  AND vote_type = 1
             ) AS isLikeArticle,
 
             EXISTS(
-                SELECT 1 FROM user_unlike_record
+                SELECT 1 FROM user_article_vote
                 WHERE user_id = #{userId}
-                  AND target_id = #{articleId}
-                  AND target_type = '0'
-                  AND `status` = '0'
-                  AND is_deleted = '0'
+                  AND article_id = #{articleId}
+                  AND vote_type = -1
             ) AS isUnlikeArticle,
 
             EXISTS(
@@ -115,8 +111,31 @@
                 SELECT 1 FROM article
                 WHERE create_by = #{authorId}
                   AND id = #{articleId}
-            ) AS isAuthor
+            ) AS isAuthor,
+            (
+                SELECT vote_type
+                FROM user_article_vote
+                WHERE user_id = #{userId}
+                AND article_id = #{articleId}
+                LIMIT 1
+                ) AS voteType
 
     </select>
+
+    <select id="selectByIdForUpdate" resultType="com.cmc.entity.Article">
+        SELECT * FROM article
+        WHERE id = #{articleId}
+    </select>
+
+    <update id="updateLikeCount">
+        UPDATE article
+        SET like_count = like_count + #{delta}
+        WHERE id = #{articleId};
+    </update>
+    <update id="updateUnlikeCount">
+        UPDATE article
+        SET unlike_count = unlike_count + #{delta}
+        WHERE id = #{articleId};
+    </update>
 
 </mapper>

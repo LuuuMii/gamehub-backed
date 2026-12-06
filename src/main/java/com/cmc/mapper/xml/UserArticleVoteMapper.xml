@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.cmc.mapper.UserArticleVoteMapper">
+
+    <select id="selectByUserIdAndArticleId" resultType="com.cmc.entity.UserArticleVote">
+        SELECT *
+        FROM user_article_vote
+        WHERE user_id = #{userId}
+          AND article_id = #{articleId};
+    </select>
+    <insert id="insertVote">
+        INSERT INTO user_article_vote
+            (user_id, article_id, vote_type, create_time)
+        VALUES
+            (#{userId}, #{articleId}, #{voteType}, NOW());
+    </insert>
+    <update id="updateVoteType">
+        UPDATE user_article_vote
+        SET vote_type = #{voteType}
+        WHERE id = #{id};
+    </update>
+
+
+</mapper>
