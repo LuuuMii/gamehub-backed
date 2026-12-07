@@ -41,8 +41,6 @@ public class UserCollectionRecord implements Serializable {
     @ApiModelProperty(value = "收藏类型（0=文章，1=视频，2=其他）")
     private String targetType;
 
-    private String isDeleted;
-
     private String status;
 
     @TableField(fill = FieldFill.INSERT)

@@ -1,15 +1,19 @@
 package com.cmc.service.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.cmc.common.R;
+import com.cmc.dto.article.collection.CollectionUpdateDTO;
 import com.cmc.entity.Article;
 import com.cmc.entity.ArticleUserBehavior;
+import com.cmc.entity.UserCollectionFolder;
 import com.cmc.entity.UserCollectionRecord;
 import com.cmc.enums.article.UserBehaviorType;
 import com.cmc.enums.type.CollectionTypeEnum;
 import com.cmc.mapper.ArticleMapper;
 import com.cmc.mapper.ArticleUserBehaviorMapper;
+import com.cmc.mapper.UserCollectionFolderMapper;
 import com.cmc.mapper.UserCollectionRecordMapper;
 import com.cmc.service.UserCollectionRecordService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -36,9 +40,12 @@ public class UserCollectionRecordServiceImpl extends ServiceImpl<UserCollectionR
     @Autowired
     private UserCollectionRecordMapper userCollectionRecordMapper;
     @Autowired
+    private UserCollectionFolderMapper userCollectionFolderMapper;
+    @Autowired
     private ArticleMapper articleMapper;
     @Autowired
     private ArticleUserBehaviorMapper articleUserBehaviorMapper;
+
 
 
     @Override
@@ -72,7 +79,7 @@ public class UserCollectionRecordServiceImpl extends ServiceImpl<UserCollectionR
                 record.setUserId(userId);
                 record.setTargetId(targetId);
                 record.setTargetType(targetType);
-                record.setIsDeleted("0");
+                //record.setIsDeleted("0");
                 record.setStatus("0");
                 toAdd.add(record);
             }
@@ -84,11 +91,11 @@ public class UserCollectionRecordServiceImpl extends ServiceImpl<UserCollectionR
 
         // 4. 找出需要恢复的记录(前端有，但数据库记录已逻辑删除)
         List<UserCollectionRecord> toRecover = existingRecords.stream()
-                .filter(r -> selectedFolderIds.contains(r.getFolderId()) && "1".equals(r.getIsDeleted()))
+                //.filter(r -> selectedFolderIds.contains(r.getFolderId()) && "1".equals(r.getIsDeleted()))
                 .collect(Collectors.toList());
 
         for (UserCollectionRecord r : toRecover) {
-            r.setIsDeleted("0");
+            //r.setIsDeleted("0");
         }
         if(!toRecover.isEmpty()){
             this.updateBatchById(toRecover);
@@ -96,11 +103,11 @@ public class UserCollectionRecordServiceImpl extends ServiceImpl<UserCollectionR
 
         // 5. 找出需要逻辑删除的记录(数据库有,但前端没有)
         List<UserCollectionRecord> toRemove = existingRecords.stream()
-                .filter(r -> !selectedFolderIds.contains(r.getFolderId()) && "0".equals(r.getIsDeleted()))
+                //.filter(r -> !selectedFolderIds.contains(r.getFolderId()) && "0".equals(r.getIsDeleted()))
                 .collect(Collectors.toList());
 
         if (!toRemove.isEmpty()) {
-            toRemove.forEach( r -> r.setIsDeleted("1"));
+            //toRemove.forEach( r -> r.setIsDeleted("1"));
             this.updateBatchById(toRemove);
         }
 
@@ -124,8 +131,7 @@ public class UserCollectionRecordServiceImpl extends ServiceImpl<UserCollectionR
                             .eq("user_id", userId)
                             .eq("target_id", targetId)
                             .eq("target_type", targetType)
-                            .eq("status", "0")
-                            .eq("is_deleted", "0"));
+                            .eq("status", "0"));
                     if (!ObjectUtils.isEmpty(record)){
                         // 代表用户收藏了 记录用户行为
                         ArticleUserBehavior behavior = new ArticleUserBehavior();
@@ -154,5 +160,97 @@ public class UserCollectionRecordServiceImpl extends ServiceImpl<UserCollectionR
     @Override
     public R insertCollectRecord(Long userId, Long targetId, String targetType, List<UserCollectionRecord> records) {
         return null;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public R updateCollectionRecord(CollectionUpdateDTO dto) {
+        Long userId = StpUtil.getLoginIdAsLong();
+        Long targetId = dto.getTargetId();
+        String targetType = dto.getTargetType();
+
+        List<Long> newFolderIds = dto.getFolderIds();
+
+        // 参数校验
+        if(targetId == null || targetId < 0 ){
+            throw new RuntimeException("内容ID不能为空!");
+        }
+        if (targetType == null){
+            throw new RuntimeException("内容类型错误!");
+        }
+        if (newFolderIds == null){
+            newFolderIds = new ArrayList<>();
+        }
+
+        // 去重
+        newFolderIds = new ArrayList<>(
+                new LinkedHashSet<>(newFolderIds)
+        );
+
+        // 查询用户原本已经收藏的文件夹ID
+        List<Long> oldFolderIds = userCollectionRecordMapper.selectList(new QueryWrapper<UserCollectionRecord>()
+                        .eq("user_id", userId)
+                        .eq("target_id", targetId)
+                        .eq("target_type", targetType))
+                .stream()
+                .map(UserCollectionRecord::getFolderId)
+                .collect(Collectors.toList());
+
+
+        // 查询提交的文件夹是否全部属于当前用户
+        if(!newFolderIds.isEmpty()){
+            List<UserCollectionFolder> ownedFolders = userCollectionFolderMapper.selectList(new QueryWrapper<UserCollectionFolder>()
+                    .eq("user_id", userId)
+                    .in("id", newFolderIds));
+            List<Long> ownedFolderIds = ownedFolders.stream()
+                    .map(UserCollectionFolder::getId)
+                    .collect(Collectors.toList());
+
+            if (ownedFolderIds.size() != newFolderIds.size()){
+                throw new RuntimeException("存在不属于当前用户的收藏夹");
+            }
+        }
+
+        // 需要新增的收藏夹
+        List<Long> addFolderIds = newFolderIds.stream()
+                .filter(id -> !oldFolderIds.contains(id))
+                .collect(Collectors.toList());
+
+        // 需要取消的收藏夹
+        List<Long> finalNewFolderIds = newFolderIds;
+        List<Long> removeFolderIds = oldFolderIds.stream()
+                .filter(id -> !finalNewFolderIds.contains(id))
+                .collect(Collectors.toList());
+
+        // 批量添加新增收藏记录
+        if(!addFolderIds.isEmpty()){
+            List<UserCollectionRecord> addRecords = addFolderIds.stream()
+                    .map(folderId -> {
+                        UserCollectionRecord record = new UserCollectionRecord();
+                        record.setFolderId(folderId);
+                        record.setUserId(userId);
+                        record.setTargetId(targetId);
+                        record.setTargetType(targetType);
+                        record.setStatus("0");
+                        return record;
+                    }).collect(Collectors.toList());
+            // 批量插入
+            this.saveBatch(addRecords);
+        }
+
+        // 批量删除收藏记录
+        if (!removeFolderIds.isEmpty()){
+            // 获取需要删除的记录id
+            userCollectionRecordMapper.delete(
+                    new QueryWrapper<UserCollectionRecord>()
+                            .eq("user_id", userId)
+                            .eq("target_id", targetId)
+                            .eq("target_type", targetType)
+                            .in("folder_id", removeFolderIds)
+            );
+        }
+
+
+        return R.ok("success");
     }
 }

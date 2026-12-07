@@ -1,6 +1,7 @@
 package com.cmc.service;
 
 import com.cmc.common.R;
+import com.cmc.dto.article.collection.CollectionUpdateDTO;
 import com.cmc.entity.UserCollectionRecord;
 import com.baomidou.mybatisplus.extension.service.IService;
 
@@ -19,4 +20,6 @@ public interface UserCollectionRecordService extends IService<UserCollectionReco
     R syncCollectionRecords(Long userId,Long targetId,String targetType, List<UserCollectionRecord> records);
 
     R insertCollectRecord(Long userId,Long targetId,String targetType, List<UserCollectionRecord> records);
+
+    R updateCollectionRecord(CollectionUpdateDTO dto);
 }

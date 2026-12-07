@@ -2,6 +2,7 @@ package com.cmc.controller;
 
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
+import cn.dev33.satoken.stp.StpUtil;
 import com.cmc.common.R;
 import com.cmc.entity.UserCollectionFolder;
 import com.cmc.service.UserCollectionFolderService;
@@ -34,6 +35,16 @@ public class UserCollectionFolderController {
             @RequestParam("targetId") String targetId,
             @RequestParam("targetType") String targetType){
         return userCollectionFolderService.getUserCollectionFoldersByUserIdForTarget(Long.valueOf(userId),Long.valueOf(targetId),targetType);
+    }
+
+    @GetMapping("/getFolderList")
+    public R getUserCollectionFolderList(@RequestParam("targetId") Long targetId,
+                                         @RequestParam("targetType") String targetType){
+        if (!StpUtil.isLogin()){
+            return R.error(401,"请先登录!");
+        }
+        Long userId = StpUtil.getLoginIdAsLong();
+        return userCollectionFolderService.getUserCollectionFolderList(userId,targetId,targetType);
     }
 
     @PostMapping("/addUserCollectionFolder")

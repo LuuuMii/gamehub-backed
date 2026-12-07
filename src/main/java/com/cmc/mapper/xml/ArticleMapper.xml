@@ -98,7 +98,6 @@
                   AND target_id = #{articleId}
                   AND target_type = '0'
                   AND `status` = '0'
-                  AND is_deleted = '0'
             ) AS isCollectArticle,
 
             EXISTS(

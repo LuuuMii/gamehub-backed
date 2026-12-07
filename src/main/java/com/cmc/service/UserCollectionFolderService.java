@@ -19,4 +19,6 @@ public interface UserCollectionFolderService extends IService<UserCollectionFold
     R getUserCollectionFoldersByUserIdForTarget(Long userId, Long targetId, String targetType);
 
     R addUserCollectionFolder(UserCollectionFolder userCollectionFolder);
+
+    R getUserCollectionFolderList(Long userId, Long targetId, String targetType);
 }

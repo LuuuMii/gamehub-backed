@@ -8,10 +8,13 @@ import com.cmc.mapper.UserCollectionFolderMapper;
 import com.cmc.mapper.UserCollectionRecordMapper;
 import com.cmc.service.UserCollectionFolderService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.cmc.vo.article.collection.folder.UserCollectionFolderVO;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -56,7 +59,6 @@ public class UserCollectionFolderServiceImpl extends ServiceImpl<UserCollectionF
                     new QueryWrapper<UserCollectionRecord>()
                             .eq("target_id", targetId)
                             .eq("target_type", targetType)
-                            .eq("is_deleted", "0")
                             .in("folder_id", folderList.stream().map(UserCollectionFolder::getId).collect(Collectors.toList()))
             );
             Set<Long> collectedFolderIds = records.stream()
@@ -88,5 +90,46 @@ public class UserCollectionFolderServiceImpl extends ServiceImpl<UserCollectionF
         }
 
         return R.error("fail");
+    }
+
+    @Override
+    public R getUserCollectionFolderList(Long userId, Long targetId, String targetType) {
+
+        // 1.查询当前用户所有的收藏夹
+        List<UserCollectionFolder> folderList = userCollectionFolderMapper.selectList(new QueryWrapper<UserCollectionFolder>()
+                .eq("user_id", userId));
+
+        if (folderList.isEmpty()){
+            return R.ok("success",folderList);
+        }
+
+        // 2.查询当前目标(文章or视频)是否在这些收藏夹中
+        List<Long> folderIds = folderList.stream()
+                .map(UserCollectionFolder::getId)
+                .collect(Collectors.toList());
+
+        List<UserCollectionRecord> records = userCollectionRecordMapper.selectList(new QueryWrapper<UserCollectionRecord>()
+                .eq("user_id", userId)
+                .eq("target_id", targetId)
+                .eq("target_type", targetType)
+                .in("folder_id", folderIds));
+
+        // 3. 提取已经收藏的文件夹ID
+        Set<Long> collectedFolderIds = records.stream()
+                .map(UserCollectionRecord::getFolderId)
+                .collect(Collectors.toSet());
+
+        // 4.设置每个收藏夹的收藏状态
+        List<UserCollectionFolderVO> list = new ArrayList<>();
+
+        for (UserCollectionFolder folder : folderList) {
+            UserCollectionFolderVO folderVO = new UserCollectionFolderVO();
+            BeanUtils.copyProperties(folder,folderVO);
+            folderVO.setCollected(collectedFolderIds.contains(folder.getId()));
+            list.add(folderVO);
+        }
+
+        return R.ok("success",list);
+
     }
 }

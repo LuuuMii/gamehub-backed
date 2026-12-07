@@ -1,7 +1,9 @@
 package com.cmc.controller;
 
 
+import cn.dev33.satoken.stp.StpUtil;
 import com.cmc.common.R;
+import com.cmc.dto.article.collection.CollectionUpdateDTO;
 import com.cmc.entity.UserCollectionRecord;
 import com.cmc.service.UserCollectionRecordService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +40,14 @@ public class UserCollectionRecordController {
                                  @RequestParam("targetId") String targetId,
                                  @RequestParam("targetType") String targetType) {
         return userCollectionRecordService.insertCollectRecord(Long.valueOf(userId),Long.valueOf(targetId),targetType,records);
+    }
+
+    @PostMapping("/collection/record/update")
+    public R updateCollectionRecord(@RequestBody CollectionUpdateDTO dto){
+        if (!StpUtil.isLogin()){
+            return R.error(401,"请重新登录!");
+        }
+        return userCollectionRecordService.updateCollectionRecord(dto);
     }
 
 
