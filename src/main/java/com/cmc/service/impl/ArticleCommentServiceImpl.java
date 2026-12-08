@@ -7,7 +7,6 @@ import com.cmc.entity.UserLikeRecord;
 import com.cmc.entity.Users;
 import com.cmc.enums.type.LikeTypeEnum;
 import com.cmc.mapper.ArticleCommentMapper;
-import com.cmc.mapper.UserLikeRecordMapper;
 import com.cmc.mapper.UsersMapper;
 import com.cmc.service.ArticleCommentService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -16,7 +15,6 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.ObjectUtils;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -38,8 +36,7 @@ public class ArticleCommentServiceImpl extends ServiceImpl<ArticleCommentMapper,
     private ArticleCommentMapper articleCommentMapper;
     @Autowired
     private UsersMapper usersMapper;
-    @Autowired
-    private UserLikeRecordMapper userLikeRecordMapper;
+
 
     @Override
     public R getArticleCommentByArticleId(Long articleId) {
@@ -129,12 +126,7 @@ public class ArticleCommentServiceImpl extends ServiceImpl<ArticleCommentMapper,
         R result = getArticleCommentByArticleId(articleId);
         List<ArticleCommentVO> commentVOList = (List<ArticleCommentVO>) result.getData();
         // 获取当前用户 关于这个 评论的所有点赞信息
-        List<UserLikeRecord> userLikeRecords = userLikeRecordMapper.selectList(new QueryWrapper<UserLikeRecord>()
-                .eq("user_id", userId)
-                .eq("target_id", articleId)
-                .eq("target_type", LikeTypeEnum.ARTICLE_COMMENT.getCode())
-                .eq("is_deleted", "0")
-                .eq("status", "0"));
+
         // 获取到的数据 对 评论是否点赞进行判断
         for (ArticleCommentVO articleCommentVO : commentVOList) {
 

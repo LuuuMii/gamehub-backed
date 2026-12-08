@@ -236,6 +236,12 @@ public class UserCollectionRecordServiceImpl extends ServiceImpl<UserCollectionR
                     }).collect(Collectors.toList());
             // 批量插入
             this.saveBatch(addRecords);
+
+            // 对新增的收藏夹  收藏数量+1
+            userCollectionFolderMapper.update(new UserCollectionFolder(),
+                    new UpdateWrapper<UserCollectionFolder>()
+                            .in("id", addFolderIds)
+                            .setSql("target_count = target_count + 1"));
         }
 
         // 批量删除收藏记录
@@ -248,9 +254,38 @@ public class UserCollectionRecordServiceImpl extends ServiceImpl<UserCollectionR
                             .eq("target_type", targetType)
                             .in("folder_id", removeFolderIds)
             );
+
+            // 对删除的收藏夹 收藏数量 -1
+            userCollectionFolderMapper.update(new UserCollectionFolder(),
+                    new UpdateWrapper<UserCollectionFolder>()
+                            .in("id",removeFolderIds)
+                            .setSql("target_count = target_count -1"));
+        }
+
+        // 原来没有收藏，现在至少收藏到一个文件夹
+        if (oldFolderIds.isEmpty() && !newFolderIds.isEmpty()) {
+            updateTargetCollectionCount(targetId, targetType, 1);
+        }
+
+        // 原来有收藏，现在所有收藏夹都取消
+        if (!oldFolderIds.isEmpty() && newFolderIds.isEmpty()) {
+            updateTargetCollectionCount(targetId, targetType, -1);
         }
 
 
         return R.ok("success");
     }
+
+    private void updateTargetCollectionCount(Long targetId,String targetType,int change){
+
+        switch (targetType){
+            case "0":
+                articleMapper.updateCollectCount(targetId,change);
+                break;
+            default:
+                throw new RuntimeException("不支持该类型");
+        }
+
+    }
+
 }

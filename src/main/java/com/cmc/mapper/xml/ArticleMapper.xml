@@ -137,4 +137,10 @@
         WHERE id = #{articleId};
     </update>
 
+    <update id="updateCollectCount">
+        UPDATE article
+        SET collect_count = collect_count + #{change}
+        WHERE id = #{targetId}
+    </update>
+
 </mapper>
