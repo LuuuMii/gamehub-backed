@@ -2,4 +2,73 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.cmc.mapper.ArticleCommentMapper">
 
+    <select id="isLikeComment" resultType="java.lang.Boolean">
+        SELECT
+            EXISTS(
+                SELECT 1 FROM article_comment_like
+                WHERE user_id = #{userId}
+                  AND comment_id = #{commentId}
+            ) AS isLikeComment
+    </select>
+
+
+    <select id="selectMainComment" resultType="com.cmc.vo.article.comment.ArticleCommentDetailVO">
+        SELECT
+            c.id,
+            c.content,
+            c.user_id AS userId,
+            u.nickname,
+            u.avatar,
+            c.like_count AS likeCount,
+            CASE
+                WHEN #{userId} IS NULL THEN 0
+                ELSE EXISTS (
+                    SELECT 1
+                    FROM article_comment_like acl
+                    WHERE acl.user_id = #{userId}
+                      AND acl.comment_id = c.id
+                )
+                END AS isLike,
+            (
+                SELECT COUNT(*)
+                FROM article_comment r
+                WHERE r.parent_id = c.id
+            ) AS replyCount,
+            c.create_time AS createTime
+        FROM article_comment c
+                 LEFT JOIN users u
+                           ON c.user_id = u.id
+        Where c.article_id = #{articleId}
+          AND c.parent_id IS NULL
+        ORDER BY c.create_time DESC
+    </select>
+
+    <select id="selectReplyComment" resultType="com.cmc.vo.article.comment.ArticleCommentReplyVO">
+        SELECT
+            c.id,
+            c.content,
+            u.id AS userId,
+            u.nickname,
+            u.avatar,
+            ru.id AS replyToUserId,
+            ru.nickname AS replyToNickname,
+            c.like_count likeCount,
+            CASE
+                WHEN #{userId} IS NULL THEN 0
+                ELSE EXISTS (
+                    SELECT 1
+                    FROM article_comment_like acl
+                    WHERE acl.user_id = #{userId}
+                      AND acl.comment_id = c.id
+                )
+                END AS isLike,
+            c.create_time AS createTime
+        FROM article_comment c
+                 LEFT JOIN users u
+                           ON u.id = c.user_id
+                 LEFT JOIN users ru
+                           ON ru.id = c.reply_user_id
+        WHERE c.parent_id = #{commentId}
+        ORDER BY c.create_time DESC
+    </select>
 </mapper>

@@ -1,16 +1,26 @@
 package com.cmc.service.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.cmc.common.R;
+import com.cmc.entity.Article;
 import com.cmc.entity.ArticleComment;
 import com.cmc.entity.UserLikeRecord;
 import com.cmc.entity.Users;
 import com.cmc.enums.type.LikeTypeEnum;
 import com.cmc.mapper.ArticleCommentMapper;
+import com.cmc.mapper.ArticleMapper;
 import com.cmc.mapper.UsersMapper;
 import com.cmc.service.ArticleCommentService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.cmc.vo.ArticleCommentVO;
+import com.cmc.vo.article.comment.AddArticleCommentVO;
+import com.cmc.vo.article.comment.ArticleCommentDetailVO;
+import com.cmc.vo.article.comment.ArticleCommentReplyVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -36,6 +46,8 @@ public class ArticleCommentServiceImpl extends ServiceImpl<ArticleCommentMapper,
     private ArticleCommentMapper articleCommentMapper;
     @Autowired
     private UsersMapper usersMapper;
+    @Autowired
+    private ArticleMapper articleMapper;
 
 
     @Override
@@ -110,15 +122,28 @@ public class ArticleCommentServiceImpl extends ServiceImpl<ArticleCommentMapper,
 
     @Override
     public R addArticleComment(ArticleComment articleComment) {
+        if (!StpUtil.isLogin()){
+            return R.error(401,"请重新登录!");
+        }
+        long userId = StpUtil.getLoginIdAsLong();
+        articleComment.setUserId(userId);
         articleComment.setStatus("0");
         articleComment.setIsDeleted("0");
         articleComment.setLikeCount(0);
-        int i = articleCommentMapper.insert(articleComment);
-        if (i > 0) {
-            return R.ok("success",articleComment);
-        }
+        articleCommentMapper.insert(articleComment);
 
-        return R.error("fail");
+        // 文章表 关于这篇文章 comment_count 记录
+        UpdateWrapper<Article> wrapper = new UpdateWrapper<>();
+        wrapper.eq("id", articleComment.getArticleId());
+        wrapper.setSql("comment_count = comment_count + 1");
+        articleMapper.update(new Article(),wrapper);
+
+        AddArticleCommentVO vo = new AddArticleCommentVO();
+        vo.setCommentCount(articleMapper.selectOne(new QueryWrapper<Article>()
+                .eq("id",articleComment.getArticleId())).getCommentCount());
+
+        return R.ok("success",vo);
+
     }
 
     @Override
@@ -132,5 +157,67 @@ public class ArticleCommentServiceImpl extends ServiceImpl<ArticleCommentMapper,
 
         }
         return null;
+    }
+
+    @Override
+    public R getArticleCommentList(Long articleId, Integer pageNum, Integer pageSize) {
+        if (pageNum == null || pageNum < 1) {
+            return R.error("分页参数异常");
+        }
+
+        if (pageSize == null || pageSize < 1) {
+            return R.error("分页参数异常");
+        }
+
+        Long userId = StpUtil.isLogin()? StpUtil.getLoginIdAsLong() : null;
+
+        Page<ArticleCommentDetailVO> page = new Page<>(pageNum, pageSize);
+
+        IPage<ArticleCommentDetailVO> result = articleCommentMapper.selectMainComment(page,articleId,userId);
+        List<ArticleCommentDetailVO> records = result.getRecords();
+
+        for (ArticleCommentDetailVO record : records) {
+            // 加载主评论下的回复评论  首次加载 五条
+            Page<ArticleCommentReplyVO> replyVOPage = new Page<>(1, 5);
+            IPage<ArticleCommentReplyVO> replyVOResult = articleCommentMapper.selectReplyComment(replyVOPage,record.getId(),userId);
+            record.setReplies(replyVOResult.getRecords());
+        }
+
+        Integer allCommentCount = articleCommentMapper.selectCount(new QueryWrapper<ArticleComment>()
+                .eq("article_id", articleId));
+
+        Map<String,Object> map = new HashMap<>();
+        map.put("record",records);
+        map.put("total",result.getTotal());
+        map.put("allCommentCount",allCommentCount);
+        map.put("page",result.getCurrent());
+        map.put("size",result.getSize());
+
+        return R.ok(map);
+    }
+
+    @Override
+    public R getArticleReplies(Long parentId, Integer pageNum, Integer pageSize) {
+        if (pageNum == null || pageNum < 1) {
+            return R.error("分页参数异常");
+        }
+
+        if (pageSize == null || pageSize < 1) {
+            return R.error("分页参数异常");
+        }
+
+        Long userId = StpUtil.isLogin()? StpUtil.getLoginIdAsLong() : null;
+
+        Page<ArticleCommentReplyVO> replyVOPage = new Page<>(pageNum, pageSize);
+        IPage<ArticleCommentReplyVO> replyVOResult = articleCommentMapper.selectReplyComment(replyVOPage,parentId,userId);
+
+        Map<String,Object> map = new HashMap<>();
+        map.put("record",replyVOResult.getRecords());
+        map.put("total",replyVOResult.getTotal());
+        map.put("page",replyVOResult.getCurrent());
+        map.put("size",replyVOResult.getSize());
+
+
+        return R.ok(map);
     }
 }

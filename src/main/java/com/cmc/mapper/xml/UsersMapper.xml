@@ -21,4 +21,25 @@
         where id = #{id}
     </select>
 
+    <update id="increaseFansCount">
+        UPDATE users
+        SET fans_count = fans_count + 1
+        WHERE id = #{userId}
+    </update>
+    <update id="increaseFollowCount">
+        UPDATE users
+        SET follow_count = follow_count + 1
+        WHERE id = #{userId}
+    </update>
+    <update id="decreaseFansCount">
+        UPDATE users
+        SET fans_count = fans_count - 1
+        WHERE id = #{userId}
+    </update>
+    <update id="decreaseFollowCount">
+        UPDATE users
+        SET follow_count = follow_count - 1
+        WHERE id = #{userId}
+    </update>
+
 </mapper>

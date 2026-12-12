@@ -17,4 +17,12 @@ import org.springframework.stereotype.Repository;
 public interface UsersMapper extends BaseMapper<Users> {
 
     Users getUserInfoById(@Param("id") Integer id);
+
+    int increaseFansCount(@Param("userId") Long userId);
+
+    int increaseFollowCount(@Param("userId") Long userId);
+
+    int decreaseFansCount(@Param("userId") Long userId);
+
+    int decreaseFollowCount(@Param("userId") Long userId);
 }

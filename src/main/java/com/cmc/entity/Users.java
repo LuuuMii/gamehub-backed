@@ -55,6 +55,8 @@ public class Users implements Serializable {
 
     private Integer fansCount;
 
+    private Integer followCount;
+
     private Date lastLoginTime;
 
     private String lastLoginIp;

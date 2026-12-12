@@ -108,7 +108,7 @@
 
             EXISTS(
                 SELECT 1 FROM article
-                WHERE create_by = #{authorId}
+                WHERE create_by = #{userId}
                   AND id = #{articleId}
             ) AS isAuthor,
             (

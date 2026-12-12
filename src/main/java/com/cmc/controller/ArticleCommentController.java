@@ -38,5 +38,19 @@ public class ArticleCommentController {
         return articleCommentService.getArticleComment(Long.valueOf(articleId),Long.valueOf(userId));
     }
 
+    @GetMapping("/articleComment/list")
+    public R getArticleCommentList(@RequestParam("articleId") Long articleId,
+                                   @RequestParam("pageNum") Integer pageNum,
+                                   @RequestParam("pageSize") Integer pageSize){
+        return articleCommentService.getArticleCommentList(articleId,pageNum,pageSize);
+    }
+
+    @GetMapping("/articleComment/replies")
+    public R getArticleReplies(@RequestParam("parentId") Long parentId,
+                               @RequestParam("pageNum") Integer pageNum,
+                               @RequestParam("pageSize") Integer pageSize){
+        return articleCommentService.getArticleReplies(parentId,pageNum,pageSize);
+    }
+
 }
 

@@ -42,8 +42,6 @@ public class UserFollowRecord implements Serializable {
 
     private String status;
 
-    private String isDeleted;
-
     private String remark;
 
     @TableField(fill = FieldFill.INSERT)

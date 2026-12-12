@@ -14,7 +14,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
  */
 public interface UserFollowRecordService extends IService<UserFollowRecord> {
 
-    R syncUserFollowRecord(UserFollowRecord userFollowRecord);
+    R syncUserFollowRecord(Long followeeId);
 
     R getUserFollowRecord(Long followerId ,Long followeeId);
 }

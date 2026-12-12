@@ -1,5 +1,7 @@
 package com.cmc.service.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.cmc.common.R;
 import com.cmc.entity.UserFollowRecord;
@@ -9,6 +11,7 @@ import com.cmc.mapper.UserFollowRecordMapper;
 import com.cmc.mapper.UsersMapper;
 import com.cmc.service.UserFollowRecordService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.cmc.vo.user.UserFollowRecordVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,42 +35,63 @@ public class UserFollowRecordServiceImpl extends ServiceImpl<UserFollowRecordMap
 
     /**
      * 用户关注操作
-     * @param userFollowRecord 实体
+     * @param followeeId 被关注者的ID
      * @return R
      */
     @Override
-    public R syncUserFollowRecord(UserFollowRecord userFollowRecord) {
+    @Transactional(rollbackFor = Exception.class)
+    public R syncUserFollowRecord(Long followeeId) {
+        Long userId = StpUtil.getLoginIdAsLong();
+        // 不能关注自己
+        if (userId.equals(followeeId)){
+            return R.error("不能关注自己!");
+        }
+        // 判断目标用户是否存在
+        Users targetUser = usersMapper.selectById(followeeId);
+        if (targetUser == null){
+            return R.error("用户不存在!");
+        }
         // 1. 查询表中是否有这条记录
-        UserFollowRecord existRecord = userFollowRecordMapper.selectOne(new QueryWrapper<UserFollowRecord>()
-                .eq("follower_id", userFollowRecord.getFollowerId())
-                .eq("followee_id", userFollowRecord.getFolloweeId()));
-        if (existRecord != null) {
-            // 不为空的情况 判断状态 is_deleted
-            if ("0".equals(existRecord.getIsDeleted())){
-                existRecord.setIsDeleted("1");
-            }else{
-                existRecord.setIsDeleted("0");
-            }
-            userFollowRecordMapper.updateById(existRecord);
-        }else{
-            // 没有这条记录 添加关注
-            userFollowRecord.setIsDeleted("0");
+        LambdaQueryWrapper<UserFollowRecord> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(UserFollowRecord::getFollowerId,userId)
+                .eq(UserFollowRecord::getFolloweeId,followeeId);
+        UserFollowRecord record = userFollowRecordMapper.selectOne(wrapper);
+        boolean isFollow;
+        if (record == null){
+            //添加关注
+            UserFollowRecord userFollowRecord = new UserFollowRecord();
+            userFollowRecord.setFollowerId(userId);
+            userFollowRecord.setFolloweeId(followeeId);
             userFollowRecord.setStatus("0");
+            userFollowRecord.setRemark("");
             userFollowRecordMapper.insert(userFollowRecord);
+
+            //被关注者 粉丝数 +1
+            usersMapper.increaseFansCount(followeeId);
+
+            //关注者 关注数 +1
+            usersMapper.increaseFollowCount(userId);
+
+            isFollow = true;
+        }else{
+            // 取消关注
+            userFollowRecordMapper.deleteById(record.getId());
+
+            // 被关注者 粉丝数 -1
+            usersMapper.decreaseFansCount(followeeId);
+
+            // 关注者 关注数 -1
+            usersMapper.decreaseFollowCount(userId);
+
+            isFollow = false;
         }
 
-        // 2. 修改 user表中的 fans_count
-        Users users = usersMapper.selectOne(new QueryWrapper<Users>()
-                .eq("id", userFollowRecord.getFolloweeId()));
+        UserFollowRecordVO vo = new UserFollowRecordVO();
+        vo.setIsFollow(isFollow);
+        vo.setFansCount(usersMapper.selectById(followeeId).getFansCount());
+        vo.setFollowCount(usersMapper.selectById(userId).getFollowCount());
 
-        // 计算数量
-        if(users!=null){
-            users.setFansCount(userFollowRecordMapper.selectCount(new QueryWrapper<UserFollowRecord>()
-                    .eq("followee_id", userFollowRecord.getFolloweeId())));
-            usersMapper.updateById(users);
-        }
-
-        return R.ok("success",userFollowRecord);
+        return R.ok("success",vo);
     }
 
     @Override

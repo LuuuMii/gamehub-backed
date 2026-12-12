@@ -231,9 +231,13 @@ public class UsersServiceImpl extends ServiceImpl<UsersMapper, Users> implements
 
     @Override
     public R getUserInfoByToken(String token) {
+
+        if (!StpUtil.isLogin()){
+            return R.error(401,"请重新登录!");
+        }
+
         QueryWrapper<Users> queryWrapper = new QueryWrapper<>();
 
-//        queryWrapper.eq("username", jwtUtil.getUsername(token));
         queryWrapper.eq("id", StpUtil.getLoginIdByToken(token));
         Users users = usersMapper.selectOne(queryWrapper);
         //判断redis中有没有
