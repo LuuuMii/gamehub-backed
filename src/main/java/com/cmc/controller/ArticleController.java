@@ -115,6 +115,12 @@ public class ArticleController {
         return articleService.getArticleDetails(id);
     }
 
+    @GetMapping("/recommendedArticle")
+    public R getRecommendedArticle(@RequestParam("pageNum") Integer pageNum,
+                                   @RequestParam("pageSize") Integer pageSize){
+        return articleService.getRecommendedArticle(pageNum,pageSize);
+    }
+
 
     @GetMapping("/testRocketMQ/{msg}")
     public R testRocketMQ(@PathVariable String msg){

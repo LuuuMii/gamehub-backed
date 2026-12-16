@@ -1,5 +1,6 @@
 package com.cmc.service;
 
+import com.cmc.common.R;
 import com.cmc.entity.ArticleCommentLike;
 import com.baomidou.mybatisplus.extension.service.IService;
 
@@ -13,4 +14,6 @@ import com.baomidou.mybatisplus.extension.service.IService;
  */
 public interface ArticleCommentLikeService extends IService<ArticleCommentLike> {
 
+
+    R toggleCommentLike(Long commentId);
 }

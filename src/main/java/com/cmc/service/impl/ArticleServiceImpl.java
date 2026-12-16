@@ -4,6 +4,7 @@ import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.cmc.common.PageResult;
 import com.cmc.common.R;
@@ -11,6 +12,7 @@ import com.cmc.constans.article.article.ArticleStatusConstant;
 import com.cmc.constans.users.column.UserColumnStatusConstant;
 import com.cmc.constans.users.column.UserColumnTypeConstant;
 import com.cmc.dto.article.ArticleDetailDTO;
+import com.cmc.dto.article.comment.TopCommentDTO;
 import com.cmc.dto.query.ArticleFromEsQueryDto;
 import com.cmc.dto.query.ArticleQueryDto;
 import com.cmc.dto.user.ArticleUserStatusDTO;
@@ -23,6 +25,9 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.cmc.utils.RedisUtil;
 import com.cmc.utils.article.CategoryUtil;
 import com.cmc.vo.ArticlePageDetailsVO;
+import com.cmc.vo.article.ArticleVO;
+import com.cmc.vo.article.AuthorArticleStatisticsVO;
+import com.cmc.vo.article.AuthorMonthlyArticleVO;
 import com.fasterxml.jackson.core.JsonProcessingException;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -46,6 +51,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.ObjectUtils;
@@ -53,10 +59,8 @@ import org.springframework.util.ObjectUtils;
 
 import java.io.IOException;
 import java.lang.reflect.Type;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
+import java.time.LocalDate;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -95,7 +99,13 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
     private ArticleColumnMapper articleColumnMapper;
 
     @Autowired
+    private ArticleCommentMapper articleCommentMapper;
+
+    @Autowired
     private RedisUtil redisUtil;
+
+    @Autowired
+    private RedisTemplate<String, Object> redisTemplate;
 
     @Autowired
     private CategoryUtil categoryUtil;
@@ -566,13 +576,88 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
                 articleUserStatus = new ArticleUserStatusDTO();
             }
         }
+
+        // 5. 获取热评
+        TopCommentDTO topCommentDTO = articleCommentMapper.selectTopComment(articleId);
+
+        // 6. 获取作者的五篇热门文章
+        List<ArticleVO> authorTopArticles = articleMapper.selectAuthorTopArticles(article.getCreateBy());
+
+        // 7. 获取热门文章
+        List<ArticleVO> topArticles = getTopArticles();
+
+        // 8. 获取作者最新的五篇文章
+        List<ArticleVO> authorLatestArticles = articleMapper.selectAuthorLatestArticles(article.getCreateBy());
+
+        // 9. 获取作者近两年的文章数量 (今年按月计算 去年计算总量)
+        AuthorArticleStatisticsVO authorArticleStatisticsVO = getAuthorArticleStatistics(article.getCreateBy());
+
+
         dto.setArticle(article);
         dto.setAuthor(authorDTO);
         dto.setAuthorData(authorData);
         dto.setUserStatus(articleUserStatus);
+        dto.setTopCommentDTO(topCommentDTO);
+        dto.setAuthorTopArticles(authorTopArticles);
+        dto.setTopArticles(topArticles);
+        dto.setAuthorLatestArticles(authorLatestArticles);
+        dto.setAuthorArticleStatisticsVO(authorArticleStatisticsVO);
 
         return R.ok(dto);
     }
+
+    @Override
+    public R getRecommendedArticle(Integer pageNum, Integer pageSize) {
+        Page<ArticleVO> page = new Page<>(pageNum,pageSize);
+        IPage<ArticleVO> result = articleMapper.selectRecommendedArticles(page);
+        List<ArticleVO> record = result.getRecords();
+
+        Map<String,Object> map = new HashMap<>();
+        map.put("record",record);
+        map.put("total",result.getTotal());
+        map.put("pageNum",result.getCurrent());
+        map.put("pageSize",result.getSize());
+        map.put("pages",result.getPages());
+        return R.ok(map);
+    }
+
+    private List<ArticleVO> getTopArticles(){
+        String key = "topArticle";
+
+        // 1. 查询Redis
+        List<ArticleVO> cache = (List<ArticleVO>) redisTemplate.opsForValue().get(key);
+
+        if (cache != null){
+            return cache;
+        }
+        // 2. 查询热门数据
+        List<ArticleVO> vos = articleMapper.selectTopArticles();
+
+        // 3. 设置数据到redis
+        redisTemplate.opsForValue().set(key,vos,1,TimeUnit.HOURS);
+
+        return vos;
+
+    }
+
+    private AuthorArticleStatisticsVO getAuthorArticleStatistics(Long authorId){
+        AuthorArticleStatisticsVO vo = new AuthorArticleStatisticsVO();
+        // 获取今年
+        int currentYear = LocalDate.now().getYear();
+        int lastYear = currentYear - 1;
+        List<AuthorMonthlyArticleVO> authorMonthlyArticleVOS = articleMapper.selectMonthlyArticleCount(authorId, currentYear);
+        Integer count = articleMapper.selectYearArticleCount(authorId, lastYear);
+
+
+        vo.setCurrentYear(currentYear);
+        vo.setCurrentYearList(authorMonthlyArticleVOS);
+        vo.setLastYear(lastYear);
+        vo.setLastYearCount(count);
+
+        return vo;
+
+    }
+
 
 
     /**

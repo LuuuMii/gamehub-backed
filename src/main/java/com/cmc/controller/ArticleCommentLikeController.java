@@ -1,9 +1,12 @@
 package com.cmc.controller;
 
 
-import org.springframework.web.bind.annotation.RequestMapping;
-
-import org.springframework.web.bind.annotation.RestController;
+import cn.dev33.satoken.stp.StpUtil;
+import com.cmc.common.R;
+import com.cmc.entity.ArticleCommentLike;
+import com.cmc.service.ArticleCommentLikeService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * <p>
@@ -16,6 +19,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/article-comment-like")
 public class ArticleCommentLikeController {
+
+    @Autowired
+    private ArticleCommentLikeService articleCommentLikeService;
+
+    @PostMapping("/toggleCommentLike/{commentId}")
+    public R toggleCommentLike(@PathVariable("commentId") Long commentId) {
+        if (!StpUtil.isLogin()){
+            return R.error(401,"请重新登录!");
+        }
+        return articleCommentLikeService.toggleCommentLike(commentId);
+
+    }
+
 
 }
 

@@ -1,10 +1,14 @@
 package com.cmc.mapper;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.cmc.dto.query.ArticleFromEsQueryDto;
 import com.cmc.dto.user.ArticleUserStatusDTO;
 import com.cmc.dto.user.AuthorDataDTO;
 import com.cmc.entity.Article;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.cmc.vo.article.ArticleVO;
+import com.cmc.vo.article.AuthorMonthlyArticleVO;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
@@ -41,4 +45,22 @@ public interface ArticleMapper extends BaseMapper<Article> {
     int updateUnlikeCount(@Param("articleId") Long articleId, @Param("delta") Integer delta);
 
     int updateCollectCount(@Param("targetId") Long targetId, @Param("change") int change);
+
+    List<ArticleVO> selectTopArticles();
+
+    List<ArticleVO> selectAuthorTopArticles(@Param("userId") Long authorUserId);
+
+    List<ArticleVO> selectAuthorLatestArticles(@Param("userId") Long authorUserId);
+
+    List<AuthorMonthlyArticleVO> selectMonthlyArticleCount(
+            @Param("authorId") Long authorId,
+            @Param("year") Integer year
+    );
+
+    Integer selectYearArticleCount(
+            @Param("authorId") Long authorId,
+            @Param("year") Integer year
+    );
+
+    IPage<ArticleVO> selectRecommendedArticles(Page<ArticleVO> page);
 }

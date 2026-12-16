@@ -71,4 +71,24 @@
         WHERE c.parent_id = #{commentId}
         ORDER BY c.create_time DESC
     </select>
+
+    <select id="selectTopComment" resultType="com.cmc.dto.article.comment.TopCommentDTO">
+        SELECT
+            ac.id,
+            ac.article_id AS articleId,
+            ac.user_id AS userId,
+            u.nickname AS nickName,
+            u.avatar,
+            ac.content,
+            ac.like_count AS likeCount
+        FROM article_comment ac
+                 LEFT JOIN users u
+                           ON ac.user_id = u.id
+        WHERE ac.article_id = #{articleId}
+          AND ac.parent_id IS NULL
+        ORDER BY ac.like_count DESC,ac.create_time DESC
+            LIMIT 1
+    </select>
+
+
 </mapper>
