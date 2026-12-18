@@ -204,14 +204,19 @@
 
     <select id="selectRecommendedArticles" resultType="com.cmc.vo.article.ArticleVO">
         SELECT
-            *,
+            a.*,
+            u.nickname AS authorName,
+            u.avatar AS authorAvatar,
             (
-                IFNULL(view_count, 0)
-                    + IFNULL(like_count, 0) * 3
-                    + IFNULL(comment_count, 0) * 5
-                    + IFNULL(collect_count, 0) * 4
+                IFNULL(a.view_count, 0)
+                    + IFNULL(a.like_count, 0) * 3
+                    + IFNULL(a.comment_count, 0) * 5
+                    + IFNULL(a.collect_count, 0) * 4
                 ) AS heat
-        FROM article
+        FROM article a
+        LEFT JOIN users u
+        ON a.create_by = u.id
+        WHERE a.id != #{articleId}
         ORDER BY heat DESC
     </select>
 

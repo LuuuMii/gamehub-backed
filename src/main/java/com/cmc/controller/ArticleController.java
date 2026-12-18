@@ -117,8 +117,9 @@ public class ArticleController {
 
     @GetMapping("/recommendedArticle")
     public R getRecommendedArticle(@RequestParam("pageNum") Integer pageNum,
-                                   @RequestParam("pageSize") Integer pageSize){
-        return articleService.getRecommendedArticle(pageNum,pageSize);
+                                   @RequestParam("pageSize") Integer pageSize,
+                                   @RequestParam("articleId") Long articleId){
+        return articleService.getRecommendedArticle(pageNum,pageSize,articleId);
     }
 
 

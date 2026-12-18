@@ -44,5 +44,5 @@ public interface ArticleService extends IService<Article> {
 
     R getArticleDetails(Long articleId);
 
-    R getRecommendedArticle(Integer pageNum, Integer pageSize);
+    R getRecommendedArticle(Integer pageNum, Integer pageSize,Long articleId);
 }

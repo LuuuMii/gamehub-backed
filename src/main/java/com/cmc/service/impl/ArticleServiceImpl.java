@@ -607,9 +607,9 @@ public class ArticleServiceImpl extends ServiceImpl<ArticleMapper, Article> impl
     }
 
     @Override
-    public R getRecommendedArticle(Integer pageNum, Integer pageSize) {
+    public R getRecommendedArticle(Integer pageNum, Integer pageSize,Long articleId) {
         Page<ArticleVO> page = new Page<>(pageNum,pageSize);
-        IPage<ArticleVO> result = articleMapper.selectRecommendedArticles(page);
+        IPage<ArticleVO> result = articleMapper.selectRecommendedArticles(page,articleId);
         List<ArticleVO> record = result.getRecords();
 
         Map<String,Object> map = new HashMap<>();

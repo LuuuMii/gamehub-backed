@@ -62,5 +62,5 @@ public interface ArticleMapper extends BaseMapper<Article> {
             @Param("year") Integer year
     );
 
-    IPage<ArticleVO> selectRecommendedArticles(Page<ArticleVO> page);
+    IPage<ArticleVO> selectRecommendedArticles(Page<ArticleVO> page,@Param("articleId") Long articleId);
 }

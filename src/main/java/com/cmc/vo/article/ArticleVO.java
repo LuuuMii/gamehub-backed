@@ -1,6 +1,9 @@
 package com.cmc.vo.article;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
+
+import java.util.Date;
 
 @Data
 public class ArticleVO {
@@ -27,6 +30,10 @@ public class ArticleVO {
 
     private Long createBy;
 
+    private String authorName;
+
+    private String authorAvatar;
+
     private String status;
 
     private Integer likeCount;
@@ -38,6 +45,9 @@ public class ArticleVO {
     private Integer collectCount;
 
     private Integer commentCount;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private Date createTime;
 
 
 }
